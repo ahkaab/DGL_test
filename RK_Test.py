@@ -48,10 +48,13 @@ def solve_RK4(y_int, derivative_funtion, N = 20,  Start = 0, End = 1, Uniform = 
     plt.grid()
     plt.legend()       
 
+def solve_Dobri54():
+    return None
+
 
 
 #example function fro DGL y' = f(y)
-def exp(t,y, m = 6):
+def exp_der(t,y, m = 6):
     return m*y
 def poly(t,y,a=0,b=2,c=1):
     return a*t**2 + b*t + c
@@ -75,5 +78,5 @@ y_ex2 = np.exp(6*time_high)
 
 plt.subplot(212)
 plt.plot(time_high, y_ex2, label = r'$f(x) = e^{6x}$')
-solve_RK4(y_int=1, derivative_funtion= exp)
+solve_RK4(y_int=1, derivative_funtion= exp_der)
 plt.show()
