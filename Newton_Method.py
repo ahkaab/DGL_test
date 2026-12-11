@@ -54,7 +54,6 @@ def Hausholder(x):
     
     return (np.identity(k) - 2*np.outer(v,v))
 
-
 def QR_decomp(A):
     dim = np.shape(A)
     R = np.array(A, dtype=float, copy=True)
@@ -68,3 +67,39 @@ def QR_decomp(A):
         Q[i:,i:] = Qi @ Q[i:,i:]
 
     return Q,R
+
+def is_rank_deficient(R,tol = 1e-12 ):
+    R_Norm = np.linalg.norm(R)
+    dim_max = np.max(R.shape)
+    dim_min = np.min(R.shape)
+    tau = R_Norm * dim_max * tol
+    for i in range(dim_min):
+        if tau >= np.abs(R[i,i]):
+            return True
+    return False
+
+def Newton_Method(Func, start_value, Tol = 1e-13, Max_iteration = 1000, Max_Saves = 20):
+    x = np.array(start_value)
+    Fx = Func(x)
+    n = 0
+    save_attempts = 0
+    while np.linalg.norm(Fx) >= Tol:
+        if n > Max_iteration:
+            raise Exception("Max iteration Count reached before Tolerance")
+        Jac = comp_Jac(Func=Func, x=x)
+        Q,R = QR_decomp(Jac)
+        while is_rank_deficient(R) and save_attempts <= Max_Saves:
+            rand_vec = np.random.uniform(-1, 1, size=len(x)) * max(np.linalg.norm(x), 1) *0.01
+            x = x + rand_vec
+            Jac = comp_Jac(Func=Func, x=x)
+            Q,R = QR_decomp(Jac)
+            save_attempts += 1
+        if is_rank_deficient(R):
+            raise Exception("R is Rank deficient and could not be saved")
+        y = -Q.T @ Fx
+        del_x =np.linalg.lstsq(R,y)[0]
+        x = x+del_x
+        Fx = Func(x)
+        n+=1
+    return x
+
