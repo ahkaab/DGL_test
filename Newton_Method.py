@@ -64,7 +64,7 @@ def QR_decomp(A):
             break
         Qi = Hausholder(x)
         R[i:,i:] = Qi @ R[i:,i:]
-        Q[i:,i:] = Qi @ Q[i:,i:]
+        Q[:,i:] = Q[:,i:] @ Qi
 
     return Q,R
 
@@ -82,24 +82,38 @@ def Newton_Method(Func, start_value, Tol = 1e-13, Max_iteration = 1000, Max_Save
     x = np.array(start_value)
     Fx = Func(x)
     n = 0
-    save_attempts = 0
+    def phi_Test(Fx,x,del_x,t,c = 1e-4):
+        return ((np.linalg.norm(Func(x + t*del_x))**2)/2 <= (1-c*t) * (np.linalg.norm(Fx)**2)/2)
     while np.linalg.norm(Fx) >= Tol:
-        if n > Max_iteration:
+        n+=1
+        save_attempts = 0
+        if n >= Max_iteration:
             raise Exception("Max iteration Count reached before Tolerance")
         Jac = comp_Jac(Func=Func, x=x)
         Q,R = QR_decomp(Jac)
-        while is_rank_deficient(R) and save_attempts <= Max_Saves:
+        while is_rank_deficient(R) and save_attempts < Max_Saves:
             rand_vec = np.random.uniform(-1, 1, size=len(x)) * max(np.linalg.norm(x), 1) *0.01
             x = x + rand_vec
+            Fx = Func(x)
             Jac = comp_Jac(Func=Func, x=x)
             Q,R = QR_decomp(Jac)
             save_attempts += 1
         if is_rank_deficient(R):
             raise Exception("R is Rank deficient and could not be saved")
+        
         y = -Q.T @ Fx
         del_x =np.linalg.lstsq(R,y)[0]
+        passed = False
+        for j in range(7):
+            ti = 2**(-j)
+            if phi_Test(Fx,x,del_x,ti):
+                del_x = del_x*ti
+                passed = True
+                break
+        if not passed:
+                raise Exception(f"Line search failed at iteration {n}")
+        
         x = x+del_x
         Fx = Func(x)
-        n+=1
     return x
 
