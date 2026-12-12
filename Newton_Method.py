@@ -38,7 +38,7 @@ def comp_Jac(Func, x, fast = False):
         Fx = Func(x)
         m = len(Fx)
         n = len(x)
-        JacT = np.zeros(shape=(n,m))
+        JacT = np.zeros(shape=(n,m), dtype=complex)
         for i in range(len(x)):
             JacT[i] = cent_diff(Func=Func, x=x,axis=i)
         return JacT.T
@@ -50,13 +50,13 @@ def Hausholder(x):
     alpha = np.sign(x[0]) * np.linalg.norm(x)
     v = x - alpha * e1
     if not np.allclose(v,np.zeros(len(v))):
-        v = v/np.sqrt(np.dot(v,v))
+        v /= np.linalg.norm(v)
     
-    return (np.identity(k) - 2*np.outer(v,v))
+    return (np.identity(k) - 2*np.outer(v,v.conj()))
 
 def QR_decomp(A):
     dim = np.shape(A)
-    R = np.array(A, dtype=float, copy=True)
+    R = np.array(A, dtype=complex, copy=True)
     Q = np.identity(dim[0])
     for i in range(dim[1]):
         x = R[i:,i]
@@ -92,7 +92,7 @@ def Newton_Method(Func, start_value, Tol = 1e-13, Max_iteration = 1000, Max_Save
         Jac = comp_Jac(Func=Func, x=x)
         Q,R = QR_decomp(Jac)
         while is_rank_deficient(R) and save_attempts < Max_Saves:
-            rand_vec = np.random.uniform(-1, 1, size=len(x)) * max(np.linalg.norm(x), 1) *0.01
+            rand_vec = (np.random.uniform(-1, 1, size=len(x)) + 1.j*np.random.uniform(-1, 1, size=len(x))) * max(np.linalg.norm(x), 1) *0.01
             x = x + rand_vec
             Fx = Func(x)
             Jac = comp_Jac(Func=Func, x=x)
@@ -101,11 +101,11 @@ def Newton_Method(Func, start_value, Tol = 1e-13, Max_iteration = 1000, Max_Save
         if is_rank_deficient(R):
             raise Exception("R is Rank deficient and could not be saved")
         
-        y = -Q.T @ Fx
+        y = -Q.conj().T @ Fx
         del_x =np.linalg.lstsq(R,y)[0]
         passed = False
-        for j in range(7):
-            ti = 2**(-j)
+        for i in range(7):
+            ti = 2**(-i)
             if phi_Test(Fx,x,del_x,ti):
                 del_x = del_x*ti
                 passed = True
@@ -116,4 +116,3 @@ def Newton_Method(Func, start_value, Tol = 1e-13, Max_iteration = 1000, Max_Save
         x = x+del_x
         Fx = Func(x)
     return x
-
